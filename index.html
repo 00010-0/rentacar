@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSAB Rent a Car — Alquiler de Coches</title>
+<meta name="description" content="ANSAB Rent a Car — Alquiler de vehículos rápido, seguro y al mejor precio.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50:'#eff8ff',100:'#dbeefe',200:'#bfe2fe',300:'#93d0fd',
+          400:'#60b5fa',500:'#3b96f6',600:'#2578eb',700:'#1d61d8',
+          800:'#1e4faf',900:'#1e448a',950:'#172b57'
+        }
+      },
+      fontFamily: {
+        display: ['Montserrat','system-ui','sans-serif'],
+        body: ['Inter','system-ui','sans-serif']
+      },
+      keyframes: {
+        floaty: { '0%,100%':{transform:'translateY(0)'}, '50%':{transform:'translateY(-10px)'} },
+        shine: { '0%':{transform:'translateX(-120%) skewX(-20deg)'}, '100%':{transform:'translateX(220%) skewX(-20deg)'} },
+        pulseSoft: { '0%,100%':{opacity:'1'}, '50%':{opacity:'.55'} },
+        roadline: { '0%':{backgroundPosition:'0 0'}, '100%':{backgroundPosition:'-200px 0'} }
+      },
+      animation: {
+        floaty: 'floaty 5s ease-in-out infinite',
+        shine: 'shine 2.8s ease-in-out infinite',
+        pulseSoft: 'pulseSoft 3s ease-in-out infinite',
+        roadline: 'roadline 1.2s linear infinite'
+      }
+    }
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,sans-serif}
+  .font-display{font-family:'Montserrat',system-ui,sans-serif}
+  .reveal{opacity:0;transform:translateY(36px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+  .reveal.visible{opacity:1;transform:translateY(0)}
+  .reveal-left{opacity:0;transform:translateX(-46px);transition:all .8s cubic-bezier(.16,1,.3,1)}
+  .reveal-left.visible{opacity:1;transform:translateX(0)}
+  .reveal-right{opacity:0;transform:translateX(46px);transition:all .8s cubic-bezier(.16,1,.3,1)}
+  .reveal-right.visible{opacity:1;transform:translateX(0)}
+  .delay-1{transition-delay:.12s}.delay-2{transition-delay:.24s}.delay-3{transition-delay:.36s}
+  .card-shine{position:relative;overflow:hidden}
+  .card-shine::after{content:'';position:absolute;top:0;left:0;width:45%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+    transform:translateX(-120%) skewX(-20deg);transition:none;pointer-events:none}
+  .card-shine:hover::after{animation:shine 1s ease-in-out}
+  .speed-lines{background-image:repeating-linear-gradient(90deg,#3b96f6 0 40px,transparent 40px 100px);
+    background-size:200px 4px;background-repeat:repeat-x}
+  .glass{background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  ::selection{background:#3b96f6;color:#fff}
+</style>
+</head>
+<body class="bg-brand-50 text-slate-800 antialiased overflow-x-hidden">
+
+<!-- ===================== NAVBAR ===================== -->
+<header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-500">
+  <nav class="max-w-7xl mx-auto flex items-center justify-between px-5 py-4">
+    <a href="#inicio" class="flex items-center gap-2 group">
+      <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white font-display font-extrabold text-lg shadow-lg shadow-brand-500/30 group-hover:scale-110 transition-transform">A</span>
+      <span class="font-display font-extrabold text-xl tracking-tight text-brand-900">ANSAB <span class="text-brand-500">Rent a Car</span></span>
+    </a>
+    <ul class="hidden md:flex items-center gap-7 font-medium text-sm text-slate-600">
+      <li><a href="#inicio" class="hover:text-brand-600 transition-colors" data-i18n="nav_home">Inicio</a></li>
+      <li><a href="#flota" class="hover:text-brand-600 transition-colors" data-i18n="nav_fleet">Flota</a></li>
+      <li><a href="#servicios" class="hover:text-brand-600 transition-colors" data-i18n="nav_services">Servicios</a></li>
+      <li><a href="#reserva" class="hover:text-brand-600 transition-colors" data-i18n="nav_booking">Reservas</a></li>
+      <li><a href="#contacto" class="hover:text-brand-600 transition-colors" data-i18n="nav_contact">Contacto</a></li>
+    </ul>
+    <div class="flex items-center gap-3">
+      <div class="flex rounded-full bg-white/80 shadow ring-1 ring-brand-100 overflow-hidden text-xs font-semibold">
+        <button onclick="setLang('es')" id="btn-es" class="lang-btn px-3 py-1.5 transition-colors">ES</button>
+        <button onclick="setLang('en')" id="btn-en" class="lang-btn px-3 py-1.5 transition-colors">EN</button>
+        <button onclick="setLang('de')" id="btn-de" class="lang-btn px-3 py-1.5 transition-colors">DE</button>
+      </div>
+      <a href="#reserva" class="hidden sm:inline-block bg-gradient-to-r from-brand-500 to-brand-700 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 hover:scale-105 transition-all" data-i18n="nav_cta">Reservar ahora</a>
+      <button id="menuBtn" class="md:hidden w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-white/80 ring-1 ring-brand-100">
+        <span class="w-5 h-0.5 bg-brand-800 rounded"></span><span class="w-5 h-0.5 bg-brand-800 rounded"></span><span class="w-5 h-0.5 bg-brand-800 rounded"></span>
+      </button>
+    </div>
+  </nav>
+  <div id="mobileMenu" class="md:hidden hidden glass mx-4 rounded-2xl shadow-xl ring-1 ring-brand-100 p-4">
+    <ul class="flex flex-col gap-3 font-medium text-slate-700">
+      <li><a href="#inicio" class="block px-3 py-2 rounded-lg hover:bg-brand-100" data-i18n="nav_home">Inicio</a></li>
+      <li><a href="#flota" class="block px-3 py-2 rounded-lg hover:bg-brand-100" data-i18n="nav_fleet">Flota</a></li>
+      <li><a href="#servicios" class="block px-3 py-2 rounded-lg hover:bg-brand-100" data-i18n="nav_services">Servicios</a></li>
+      <li><a href="#reserva" class="block px-3 py-2 rounded-lg hover:bg-brand-100" data-i18n="nav_booking">Reservas</a></li>
+      <li><a href="#contacto" class="block px-3 py-2 rounded-lg hover:bg-brand-100" data-i18n="nav_contact">Contacto</a></li>
+    </ul>
+  </div>
+</header>
+
+<!-- ===================== HERO + THREE.JS ===================== -->
+<section id="inicio" class="relative min-h-screen flex items-center overflow-hidden">
+  <canvas id="hero3d" class="absolute inset-0 w-full h-full"></canvas>
+  <div class="absolute inset-0 bg-gradient-to-b from-brand-50/40 via-transparent to-brand-50 pointer-events-none"></div>
+  <div class="relative z-10 max-w-7xl mx-auto px-5 pt-32 pb-20 grid lg:grid-cols-2 gap-10 items-center w-full">
+    <div>
+      <span class="inline-flex items-center gap-2 bg-white/80 ring-1 ring-brand-200 text-brand-700 text-xs font-semibold px-4 py-2 rounded-full shadow-sm animate-pulseSoft">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span><span data-i18n="hero_badge">Disponible 24/7 · Entrega inmediata</span>
+      </span>
+      <h1 class="font-display font-black text-5xl sm:text-6xl lg:text-7xl leading-[1.05] mt-6 text-brand-950">
+        <span data-i18n="hero_t1">Siente la</span>
+        <span class="block bg-gradient-to-r from-brand-500 via-brand-600 to-brand-800 bg-clip-text text-transparent" data-i18n="hero_t2">velocidad.</span>
+        <span data-i18n="hero_t3">Conduce tu momento.</span>
+      </h1>
+      <p class="mt-6 text-lg text-slate-600 max-w-xl" data-i18n="hero_sub">Alquiler de coches premium al mejor precio. Reserva en minutos, recoge tu coche y disfruta del camino con total libertad.</p>
+      <div class="mt-9 flex flex-wrap gap-4">
+        <a href="#flota" class="group bg-gradient-to-r from-brand-500 to-brand-700 text-white font-semibold px-8 py-4 rounded-2xl shadow-xl shadow-brand-500/30 hover:shadow-brand-500/50 hover:-translate-y-0.5 transition-all flex items-center gap-2">
+          <span data-i18n="hero_cta1">Ver flota</span>
+          <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M6 12h12"/></svg>
+        </a>
+        <a href="https://www.instagram.com/ansabrentacar/" target="_blank" rel="noopener" class="glass ring-1 ring-brand-200 text-brand-800 font-semibold px-8 py-4 rounded-2xl hover:bg-white transition-all flex items-center gap-2">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98 1.28.06 1.69.07 4.95.07s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.31.27 16.95.07 15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zm0 10.15A3.99 3.99 0 1 1 16 12a3.99 3.99 0 0 1-4 3.99zm6.41-11.85a1.44 1.44 0 1 0 1.43 1.44 1.44 1.44 0 0 0-1.43-1.44z"/></svg>
+          @ansabrentacar
+        </a>
+      </div>
+      <div class="mt-12 grid grid-cols-3 gap-4 max-w-md">
+        <div><p class="font-display font-extrabold text-3xl text-brand-700"><span class="counter" data-target="500">0</span>+</p><p class="text-xs text-slate-500 mt-1" data-i18n="stat1">Clientes felices</p></div>
+        <div><p class="font-display font-extrabold text-3xl text-brand-700"><span class="counter" data-target="30">0</span>+</p><p class="text-xs text-slate-500 mt-1" data-i18n="stat2">Vehículos</p></div>
+        <div><p class="font-display font-extrabold text-3xl text-brand-700"><span class="counter" data-target="24">0</span>/7</p><p class="text-xs text-slate-500 mt-1" data-i18n="stat3">Atención</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-brand-400 animate-floaty">
+    <span class="text-[11px] font-semibold tracking-widest uppercase" data-i18n="scroll">Desliza</span>
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7-7-7M19 5l-7 7-7-7"/></svg>
+  </div>
+</section>
+
+<!-- speed divider -->
+<div class="h-1 speed-lines animate-roadline opacity-40"></div>
+
+<!-- ===================== FLOTA ===================== -->
+<section id="flota" class="py-24 bg-white relative overflow-hidden">
+  <div class="absolute -top-32 -right-32 w-96 h-96 bg-brand-100 rounded-full blur-3xl opacity-70"></div>
+  <div class="max-w-7xl mx-auto px-5 relative">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-brand-500 font-bold text-sm tracking-widest uppercase" data-i18n="fleet_kicker">Nuestra flota</span>
+      <h2 class="font-display font-extrabold text-4xl sm:text-5xl text-brand-950 mt-3" data-i18n="fleet_title">Un coche para cada camino</h2>
+      <p class="text-slate-500 mt-4" data-i18n="fleet_sub">Desde compactos urbanos hasta SUV familiares. Todos revisados, limpios y listos para salir.</p>
+    </div>
+    <div id="fleetGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-7 mt-14"></div>
+    <p class="text-center text-sm text-slate-400 mt-10 reveal" data-i18n="fleet_note">* Fotos reales de la flota disponibles próximamente. Consulta disponibilidad por Instagram o WhatsApp.</p>
+  </div>
+</section>
+
+<!-- ===================== SERVICIOS ===================== -->
+<section id="servicios" class="py-24 bg-gradient-to-b from-brand-50 to-brand-100/60 relative">
+  <div class="max-w-7xl mx-auto px-5">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-brand-500 font-bold text-sm tracking-widest uppercase" data-i18n="serv_kicker">Por qué elegirnos</span>
+      <h2 class="font-display font-extrabold text-4xl sm:text-5xl text-brand-950 mt-3" data-i18n="serv_title">Servicio a toda velocidad</h2>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-14" id="servicesGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== RESERVA ===================== -->
+<section id="reserva" class="py-24 bg-white relative overflow-hidden">
+  <div class="absolute -bottom-40 -left-40 w-[28rem] h-[28rem] bg-brand-100 rounded-full blur-3xl opacity-70"></div>
+  <div class="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-14 items-center relative">
+    <div class="reveal-left">
+      <span class="text-brand-500 font-bold text-sm tracking-widest uppercase" data-i18n="book_kicker">Reserva online</span>
+      <h2 class="font-display font-extrabold text-4xl sm:text-5xl text-brand-950 mt-3" data-i18n="book_title">Tu coche en 3 pasos</h2>
+      <ol class="mt-8 space-y-6">
+        <li class="flex gap-4"><span class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display font-extrabold flex items-center justify-center shadow-lg shadow-brand-500/30">1</span><div><p class="font-semibold text-brand-950" data-i18n="book_s1t">Elige tu coche</p><p class="text-sm text-slate-500" data-i18n="book_s1d">Selecciona el vehículo y las fechas que necesitas.</p></div></li>
+        <li class="flex gap-4"><span class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display font-extrabold flex items-center justify-center shadow-lg shadow-brand-500/30">2</span><div><p class="font-semibold text-brand-950" data-i18n="book_s2t">Envía la solicitud</p><p class="text-sm text-slate-500" data-i18n="book_s2d">Te confirmamos disponibilidad y precio al instante.</p></div></li>
+        <li class="flex gap-4"><span class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display font-extrabold flex items-center justify-center shadow-lg shadow-brand-500/30">3</span><div><p class="font-semibold text-brand-950" data-i18n="book_s3t">Recoge y conduce</p><p class="text-sm text-slate-500" data-i18n="book_s3d">Entrega rápida con el depósito lleno y sin sorpresas.</p></div></li>
+      </ol>
+    </div>
+    <form class="reveal-right glass rounded-3xl shadow-2xl shadow-brand-500/10 ring-1 ring-brand-100 p-8" onsubmit="handleBooking(event)">
+      <h3 class="font-display font-bold text-2xl text-brand-950" data-i18n="form_title">Solicitar reserva</h3>
+      <div class="grid sm:grid-cols-2 gap-4 mt-6">
+        <div><label class="text-xs font-semibold text-slate-500" data-i18n="form_name">Nombre</label><input required type="text" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></div>
+        <div><label class="text-xs font-semibold text-slate-500" data-i18n="form_phone">Teléfono</label><input required type="tel" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></div>
+        <div><label class="text-xs font-semibold text-slate-500" data-i18n="form_pick">Fecha de recogida</label><input required type="date" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></div>
+        <div><label class="text-xs font-semibold text-slate-500" data-i18n="form_drop">Fecha de devolución</label><input required type="date" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></div>
+        <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-500" data-i18n="form_car">Vehículo</label>
+          <select id="carSelect" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></select></div>
+        <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-500" data-i18n="form_msg">Mensaje (opcional)</label><textarea rows="3" class="mt-1 w-full rounded-xl border-brand-200 border bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition"></textarea></div>
+      </div>
+      <button type="submit" class="mt-6 w-full bg-gradient-to-r from-brand-500 to-brand-700 text-white font-semibold py-4 rounded-2xl shadow-xl shadow-brand-500/30 hover:shadow-brand-500/50 hover:-translate-y-0.5 transition-all" data-i18n="form_btn">Enviar solicitud</button>
+      <p id="formOk" class="hidden mt-4 text-center text-sm font-semibold text-emerald-600" data-i18n="form_ok">✓ ¡Solicitud enviada! Te contactaremos muy pronto.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ===================== CONTACTO / FOOTER ===================== -->
+<footer id="contacto" class="relative bg-brand-950 text-brand-100 overflow-hidden">
+  <div class="h-1 speed-lines animate-roadline opacity-60"></div>
+  <div class="max-w-7xl mx-auto px-5 py-20 grid md:grid-cols-3 gap-12">
+    <div class="reveal">
+      <div class="flex items-center gap-2">
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-display font-extrabold text-lg">A</span>
+        <span class="font-display font-extrabold text-xl text-white">ANSAB <span class="text-brand-400">Rent a Car</span></span>
+      </div>
+      <p class="mt-4 text-sm text-brand-300/80 leading-relaxed" data-i18n="foot_about">Alquiler de vehículos con atención cercana, precios claros y coches siempre a punto. Síguenos en Instagram para ver la flota y las ofertas.</p>
+    </div>
+    <div class="reveal delay-1">
+      <h4 class="font-display font-bold text-white text-lg" data-i18n="foot_contact">Contacto</h4>
+      <ul class="mt-4 space-y-3 text-sm text-brand-300/90">
+        <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.68l1.5 4.49a1 1 0 01-.5 1.21l-2.26 1.13a11 11 0 005.52 5.52l1.13-2.26a1 1 0 011.21-.5l4.49 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z"/></svg><span data-i18n="foot_phone">Teléfono / WhatsApp: (añadir número)</span></li>
+        <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.66 16.66L12 22.31l-5.66-5.65a8 8 0 1111.32 0z"/><circle cx="12" cy="11" r="3"/></svg><span data-i18n="foot_addr">Dirección: (añadir dirección)</span></li>
+        <li class="flex items-center gap-3"><svg class="w-4 h-4 text-brand-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16z"/></svg><a href="https://www.instagram.com/ansabrentacar/" target="_blank" rel="noopener" class="hover:text-white transition-colors">@ansabrentacar</a></li>
+      </ul>
+    </div>
+    <div class="reveal delay-2">
+      <h4 class="font-display font-bold text-white text-lg" data-i18n="foot_hours">Horario</h4>
+      <ul class="mt-4 space-y-2 text-sm text-brand-300/90">
+        <li data-i18n="foot_h1">Lunes – Sábado: 9:00 – 20:00</li>
+        <li data-i18n="foot_h2">Domingo: con cita previa</li>
+        <li data-i18n="foot_h3">Emergencias: 24/7</li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10 py-6 text-center text-xs text-brand-400/70">
+    © <span id="year"></span> ANSAB Rent a Car — <span data-i18n="foot_rights">Todos los derechos reservados.</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   I18N — Español / English / Deutsch
+============================================================ */
+const I18N = {
+  es: {
+    nav_home:'Inicio', nav_fleet:'Flota', nav_services:'Servicios', nav_booking:'Reservas', nav_contact:'Contacto', nav_cta:'Reservar ahora',
+    hero_badge:'Disponible 24/7 · Entrega inmediata',
+    hero_t1:'Siente la', hero_t2:'velocidad.', hero_t3:'Conduce tu momento.',
+    hero_sub:'Alquiler de coches premium al mejor precio. Reserva en minutos, recoge tu coche y disfruta del camino con total libertad.',
+    hero_cta1:'Ver flota', stat1:'Clientes felices', stat2:'Vehículos', stat3:'Atención', scroll:'Desliza',
+    fleet_kicker:'Nuestra flota', fleet_title:'Un coche para cada camino',
+    fleet_sub:'Desde compactos urbanos hasta SUV familiares. Todos revisados, limpios y listos para salir.',
+    fleet_note:'* Fotos reales de la flota disponibles próximamente. Consulta disponibilidad por Instagram o WhatsApp.',
+    fleet_day:'/día', fleet_btn:'Reservar',
+    cat_eco:'Económico', cat_comp:'Compacto', cat_suv:'SUV', cat_prem:'Premium', cat_van:'Furgoneta', cat_auto:'Automático',
+    f_seats:'plazas', f_doors:'puertas', f_ac:'A/C',
+    serv_kicker:'Por qué elegirnos', serv_title:'Servicio a toda velocidad',
+    s1t:'Entrega exprés', s1d:'Recoge tu coche en minutos, sin papeleos eternos ni esperas.',
+    s2t:'Precios claros', s2d:'Sin costes ocultos. El precio que ves es el precio que pagas.',
+    s3t:'Seguro incluido', s3d:'Todos los vehículos con seguro y asistencia en carretera.',
+    s4t:'Atención 24/7', s4d:'Estamos disponibles cuando nos necesites, todos los días.',
+    book_kicker:'Reserva online', book_title:'Tu coche en 3 pasos',
+    book_s1t:'Elige tu coche', book_s1d:'Selecciona el vehículo y las fechas que necesitas.',
+    book_s2t:'Envía la solicitud', book_s2d:'Te confirmamos disponibilidad y precio al instante.',
+    book_s3t:'Recoge y conduce', book_s3d:'Entrega rápida con el depósito lleno y sin sorpresas.',
+    form_title:'Solicitar reserva', form_name:'Nombre', form_phone:'Teléfono', form_pick:'Fecha de recogida',
+    form_drop:'Fecha de devolución', form_car:'Vehículo', form_msg:'Mensaje (opcional)', form_btn:'Enviar solicitud',
+    form_ok:'✓ ¡Solicitud enviada! Te contactaremos muy pronto.',
+    foot_about:'Alquiler de vehículos con atención cercana, precios claros y coches siempre a punto. Síguenos en Instagram para ver la flota y las ofertas.',
+    foot_contact:'Contacto', foot_phone:'Teléfono / WhatsApp: (añadir número)', foot_addr:'Dirección: (añadir dirección)',
+    foot_hours:'Horario', foot_h1:'Lunes – Sábado: 9:00 – 20:00', foot_h2:'Domingo: con cita previa', foot_h3:'Emergencias: 24/7',
+    foot_rights:'Todos los derechos reservados.'
+  },
+  en: {
+    nav_home:'Home', nav_fleet:'Fleet', nav_services:'Services', nav_booking:'Booking', nav_contact:'Contact', nav_cta:'Book now',
+    hero_badge:'Available 24/7 · Instant delivery',
+    hero_t1:'Feel the', hero_t2:'speed.', hero_t3:'Drive your moment.',
+    hero_sub:'Premium car rental at the best price. Book in minutes, pick up your car and enjoy the road with total freedom.',
+    hero_cta1:'View fleet', stat1:'Happy clients', stat2:'Vehicles', stat3:'Support', scroll:'Scroll',
+    fleet_kicker:'Our fleet', fleet_title:'A car for every road',
+    fleet_sub:'From city compacts to family SUVs. All inspected, clean and ready to go.',
+    fleet_note:'* Real fleet photos coming soon. Check availability via Instagram or WhatsApp.',
+    fleet_day:'/day', fleet_btn:'Book',
+    cat_eco:'Economy', cat_comp:'Compact', cat_suv:'SUV', cat_prem:'Premium', cat_van:'Van', cat_auto:'Automatic',
+    f_seats:'seats', f_doors:'doors', f_ac:'A/C',
+    serv_kicker:'Why choose us', serv_title:'Service at full speed',
+    s1t:'Express delivery', s1d:'Pick up your car in minutes — no endless paperwork or waiting.',
+    s2t:'Clear pricing', s2d:'No hidden fees. The price you see is the price you pay.',
+    s3t:'Insurance included', s3d:'All vehicles come with insurance and roadside assistance.',
+    s4t:'24/7 support', s4d:'We are available whenever you need us, every day.',
+    book_kicker:'Online booking', book_title:'Your car in 3 steps',
+    book_s1t:'Choose your car', book_s1d:'Select the vehicle and the dates you need.',
+    book_s2t:'Send the request', book_s2d:'We confirm availability and price instantly.',
+    book_s3t:'Pick up & drive', book_s3d:'Fast handover with a full tank and no surprises.',
+    form_title:'Booking request', form_name:'Name', form_phone:'Phone', form_pick:'Pick-up date',
+    form_drop:'Return date', form_car:'Vehicle', form_msg:'Message (optional)', form_btn:'Send request',
+    form_ok:'✓ Request sent! We will contact you very soon.',
+    foot_about:'Car rental with personal service, clear prices and cars always ready. Follow us on Instagram for the fleet and offers.',
+    foot_contact:'Contact', foot_phone:'Phone / WhatsApp: (add number)', foot_addr:'Address: (add address)',
+    foot_hours:'Opening hours', foot_h1:'Monday – Saturday: 9:00 – 20:00', foot_h2:'Sunday: by appointment', foot_h3:'Emergencies: 24/7',
+    foot_rights:'All rights reserved.'
+  },
+  de: {
+    nav_home:'Start', nav_fleet:'Fuhrpark', nav_services:'Leistungen', nav_booking:'Buchung', nav_contact:'Kontakt', nav_cta:'Jetzt buchen',
+    hero_badge:'24/7 verfügbar · Sofortige Übergabe',
+    hero_t1:'Spüre die', hero_t2:'Geschwindigkeit.', hero_t3:'Fahr deinen Moment.',
+    hero_sub:'Premium-Autovermietung zum besten Preis. In Minuten buchen, Auto abholen und die Straße in voller Freiheit genießen.',
+    hero_cta1:'Fuhrpark ansehen', stat1:'Zufriedene Kunden', stat2:'Fahrzeuge', stat3:'Service', scroll:'Scrollen',
+    fleet_kicker:'Unser Fuhrpark', fleet_title:'Ein Auto für jede Straße',
+    fleet_sub:'Vom City-Kompaktwagen bis zum Familien-SUV. Alle geprüft, sauber und startklar.',
+    fleet_note:'* Echte Fotos des Fuhrparks folgen in Kürze. Verfügbarkeit über Instagram oder WhatsApp erfragen.',
+    fleet_day:'/Tag', fleet_btn:'Buchen',
+    cat_eco:'Economy', cat_comp:'Kompakt', cat_suv:'SUV', cat_prem:'Premium', cat_van:'Transporter', cat_auto:'Automatik',
+    f_seats:'Sitze', f_doors:'Türen', f_ac:'Klima',
+    serv_kicker:'Warum wir', serv_title:'Service mit Vollgas',
+    s1t:'Express-Übergabe', s1d:'Ihr Auto in Minuten — ohne endlosen Papierkram oder Wartezeit.',
+    s2t:'Klare Preise', s2d:'Keine versteckten Kosten. Der angezeigte Preis ist der Endpreis.',
+    s3t:'Versicherung inklusive', s3d:'Alle Fahrzeuge mit Versicherung und Pannenhilfe.',
+    s4t:'24/7 Service', s4d:'Wir sind jeden Tag für Sie da, wann immer Sie uns brauchen.',
+    book_kicker:'Online-Buchung', book_title:'Ihr Auto in 3 Schritten',
+    book_s1t:'Auto auswählen', book_s1d:'Wählen Sie Fahrzeug und gewünschte Daten.',
+    book_s2t:'Anfrage senden', book_s2d:'Wir bestätigen Verfügbarkeit und Preis sofort.',
+    book_s3t:'Abholen & losfahren', book_s3d:'Schnelle Übergabe mit vollem Tank und ohne Überraschungen.',
+    form_title:'Buchungsanfrage', form_name:'Name', form_phone:'Telefon', form_pick:'Abholdatum',
+    form_drop:'Rückgabedatum', form_car:'Fahrzeug', form_msg:'Nachricht (optional)', form_btn:'Anfrage senden',
+    form_ok:'✓ Anfrage gesendet! Wir melden uns in Kürze.',
+    foot_about:'Autovermietung mit persönlichem Service, klaren Preisen und stets gepflegten Autos. Folgen Sie uns auf Instagram für Fuhrpark und Angebote.',
+    foot_contact:'Kontakt', foot_phone:'Telefon / WhatsApp: (Nummer eintragen)', foot_addr:'Adresse: (Adresse eintragen)',
+    foot_hours:'Öffnungszeiten', foot_h1:'Montag – Samstag: 9:00 – 20:00', foot_h2:'Sonntag: nach Vereinbarung', foot_h3:'Notfälle: 24/7',
+    foot_rights:'Alle Rechte vorbehalten.'
+  }
+};
+
+let currentLang = 'es';
+function setLang(lang){
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if(I18N[lang][k]!==undefined) el.textContent = I18N[lang][k];
+  });
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('bg-brand-600','text-white'));
+  const active = document.getElementById('btn-'+lang);
+  if(active) active.classList.add('bg-brand-600','text-white');
+  renderFleet(); renderServices();
+}
+
+/* ============================================================
+   FLOTA (placeholder — sustituir con fotos reales)
+============================================================ */
+const FLEET = [
+  {name:'Hyundai i10',    cat:'cat_eco',  price:25, seats:4, doors:5, color:'#60b5fa'},
+  {name:'Seat Ibiza',     cat:'cat_comp', price:32, seats:5, doors:5, color:'#3b96f6'},
+  {name:'VW Golf',        cat:'cat_comp', price:38, seats:5, doors:5, color:'#2578eb'},
+  {name:'Hyundai Tucson', cat:'cat_suv',  price:55, seats:5, doors:5, color:'#1d61d8'},
+  {name:'Mercedes Clase C',cat:'cat_prem',price:75, seats:5, doors:4, color:'#1e4faf'},
+  {name:'VW Caddy',       cat:'cat_van',  price:48, seats:7, doors:5, color:'#1e448a'}
+];
+
+function carSVG(color){
+  return `<svg viewBox="0 0 200 90" class="w-full h-full drop-shadow-xl" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 62 Q22 48 42 45 L60 30 Q64 24 74 24 L120 24 Q130 24 138 32 L152 45 Q178 47 181 58 Q183 66 176 66 L164 66 A14 14 0 0 0 136 66 L66 66 A14 14 0 0 0 38 66 L24 66 Q18 66 20 62 Z" fill="${color}"/>
+    <path d="M70 28 L116 28 Q124 28 130 34 L140 44 L64 44 L74 30 Q76 28 70 28 Z" fill="#dbeefe" opacity=".9"/>
+    <circle cx="52" cy="66" r="11" fill="#172b57"/><circle cx="52" cy="66" r="5" fill="#93d0fd"/>
+    <circle cx="150" cy="66" r="11" fill="#172b57"/><circle cx="150" cy="66" r="5" fill="#93d0fd"/>
+    <rect x="8" y="50" width="18" height="3" rx="1.5" fill="${color}" opacity=".45"/>
+    <rect x="2" y="58" width="14" height="3" rx="1.5" fill="${color}" opacity=".25"/>
+  </svg>`;
+}
+
+function renderFleet(){
+  const t = I18N[currentLang];
+  const grid = document.getElementById('fleetGrid');
+  grid.innerHTML = FLEET.map((c,i)=>`
+    <div class="reveal visible card-shine group bg-gradient-to-b from-brand-50 to-white rounded-3xl ring-1 ring-brand-100 shadow-lg shadow-brand-500/5 hover:shadow-2xl hover:shadow-brand-500/20 hover:-translate-y-2 transition-all duration-500 p-6">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-500 bg-brand-100 px-3 py-1 rounded-full">${t[c.cat]}</span>
+        <span class="font-display font-extrabold text-brand-700 text-xl">${c.price}€<span class="text-xs font-semibold text-slate-400">${t.fleet_day}</span></span>
+      </div>
+      <div class="h-36 my-5 flex items-center justify-center group-hover:scale-110 group-hover:-rotate-1 transition-transform duration-500">${carSVG(c.color)}</div>
+      <h3 class="font-display font-bold text-xl text-brand-950">${c.name}</h3>
+      <div class="flex gap-4 mt-3 text-xs text-slate-500 font-medium">
+        <span>👤 ${c.seats} ${t.f_seats}</span><span>🚪 ${c.doors} ${t.f_doors}</span><span>❄️ ${t.f_ac}</span>
+      </div>
+      <a href="#reserva" onclick="preselectCar('${c.name}')" class="mt-5 block text-center bg-brand-600/10 text-brand-700 font-semibold text-sm py-3 rounded-xl group-hover:bg-gradient-to-r group-hover:from-brand-500 group-hover:to-brand-700 group-hover:text-white transition-all">${t.fleet_btn} →</a>
+    </div>`).join('');
+  const sel = document.getElementById('carSelect');
+  const prev = sel.value;
+  sel.innerHTML = FLEET.map(c=>`<option value="${c.name}">${c.name} — ${c.price}€${t.fleet_day}</option>`).join('');
+  if(prev) sel.value = prev;
+}
+function preselectCar(name){ document.getElementById('carSelect').value = name; }
+
+/* ============================================================
+   SERVICIOS
+============================================================ */
+const SERV_ICONS = [
+  '<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>',
+  '<path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6m-5 4h4m-7 8h10a2 2 0 002-2V6a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z"/>',
+  '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.6 2A9 9 0 1112 3a9 9 0 018.6 9z"/>',
+  '<path stroke-linecap="round" stroke-linejoin="round" d="M18.4 5.6A9 9 0 105.6 18.4 9 9 0 0018.4 5.6zM12 8v4l3 3"/>'
+];
+function renderServices(){
+  const t = I18N[currentLang];
+  document.getElementById('servicesGrid').innerHTML = [1,2,3,4].map((n,i)=>`
+    <div class="reveal visible card-shine bg-white rounded-3xl ring-1 ring-brand-100 shadow-lg shadow-brand-500/5 p-7 hover:-translate-y-2 hover:shadow-2xl hover:shadow-brand-500/15 transition-all duration-500">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${SERV_ICONS[i]}</svg>
+      </div>
+      <h3 class="font-display font-bold text-lg text-brand-950 mt-5">${t['s'+n+'t']}</h3>
+      <p class="text-sm text-slate-500 mt-2 leading-relaxed">${t['s'+n+'d']}</p>
+    </div>`).join('');
+}
+
+/* ============================================================
+   THREE.JS — escena hero: coche low-poly + carretera + velocidad
+============================================================ */
+(function initHero3D(){
+  const canvas = document.getElementById('hero3d');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xeff8ff, 18, 60);
+
+  const camera = new THREE.PerspectiveCamera(55, 2, 0.1, 100);
+  camera.position.set(6.5, 3.2, 9);
+  camera.lookAt(2, 0.6, 0);
+
+  // Luces
+  scene.add(new THREE.HemisphereLight(0xdbeefe, 0x93d0fd, 1.05));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(5, 10, 6);
+  scene.add(sun);
+
+  // Suelo / carretera
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 60),
+    new THREE.MeshLambertMaterial({color:0xdbeefe})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.01;
+  scene.add(ground);
+
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 7),
+    new THREE.MeshLambertMaterial({color:0x8fb6d9})
+  );
+  road.rotation.x = -Math.PI/2;
+  scene.add(road);
+
+  // Líneas de la carretera (se mueven => sensación de velocidad)
+  const stripes = [];
+  const stripeMat = new THREE.MeshBasicMaterial({color:0xffffff});
+  for(let i=0;i<26;i++){
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), stripeMat);
+    s.rotation.x = -Math.PI/2;
+    s.position.set(-60 + i*5, 0.02, 0);
+    scene.add(s); stripes.push(s);
+  }
+
+  // Coche low-poly
+  const car = new THREE.Group();
+  const bodyMat  = new THREE.MeshPhongMaterial({color:0x2578eb, shininess:90});
+  const darkMat  = new THREE.MeshPhongMaterial({color:0x172b57});
+  const glassMat = new THREE.MeshPhongMaterial({color:0xbfe2fe, shininess:120});
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.85, 1.9), bodyMat);
+  body.position.y = 0.85; car.add(body);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.75, 1.7), glassMat);
+  cabin.position.set(-0.25, 1.6, 0); car.add(cabin);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 1.85), bodyMat);
+  nose.position.set(2.35, 0.7, 0); car.add(nose);
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 1.9), darkMat);
+  spoiler.position.set(-2.25, 1.45, 0); car.add(spoiler);
+
+  const wheels = [];
+  const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.35, 22);
+  [[1.5,0.45,1.0],[1.5,0.45,-1.0],[-1.5,0.45,1.0],[-1.5,0.45,-1.0]].forEach(p=>{
+    const w = new THREE.Mesh(wheelGeo, darkMat);
+    w.rotation.x = Math.PI/2;
+    w.position.set(p[0],p[1],p[2]);
+    car.add(w); wheels.push(w);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.37,12),
+      new THREE.MeshPhongMaterial({color:0x93d0fd}));
+    hub.rotation.x = Math.PI/2; hub.position.copy(w.position);
+    car.add(hub);
+  });
+  car.position.set(1.5, 0, 0);
+  scene.add(car);
+
+  // Partículas de velocidad (estelas)
+  const N = 320;
+  const pGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    pos[i*3]   = Math.random()*90 - 45;
+    pos[i*3+1] = Math.random()*5 + 0.2;
+    pos[i*3+2] = (Math.random()<.5?-1:1)*(2.5+Math.random()*10);
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const particles = new THREE.Points(pGeo,
+    new THREE.PointsMaterial({color:0x3b96f6, size:0.14, transparent:true, opacity:0.75}));
+  scene.add(particles);
+
+  // Interacción con el ratón
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', e=>{
+    mouseX = (e.clientX/window.innerWidth  - 0.5);
+    mouseY = (e.clientY/window.innerHeight - 0.5);
+  });
+
+  function resize(){
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if(canvas.width!==w || canvas.height!==h){
+      renderer.setSize(w,h,false);
+      camera.aspect = w/h;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    resize();
+    const t = clock.getElapsedTime();
+
+    // velocidad: líneas y partículas hacia atrás
+    stripes.forEach(s=>{ s.position.x -= 0.55; if(s.position.x < -65) s.position.x += 130; });
+    const arr = pGeo.attributes.position.array;
+    for(let i=0;i<N;i++){
+      arr[i*3] -= 0.7 + (i%5)*0.12;
+      if(arr[i*3] < -45) arr[i*3] = 45;
+    }
+    pGeo.attributes.position.needsUpdate = true;
+
+    // coche: vibración y balanceo
+    wheels.forEach(w=>w.rotation.y -= 0.35);
+    car.position.y = Math.sin(t*9)*0.025;
+    car.rotation.z = Math.sin(t*2.2)*0.012;
+
+    // cámara suave con el ratón
+    camera.position.x = 6.5 + mouseX*1.6;
+    camera.position.y = 3.2 - mouseY*1.0;
+    camera.lookAt(2, 0.6, 0);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ============================================================
+   Scroll reveal, contador, navbar, menú, formulario
+============================================================ */
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.12});
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>io.observe(el));
+
+let counted = false;
+const counterIO = new IntersectionObserver(entries=>{
+  if(entries.some(e=>e.isIntersecting) && !counted){
+    counted = true;
+    document.querySelectorAll('.counter').forEach(el=>{
+      const target = +el.dataset.target; let cur = 0;
+      const step = Math.max(1, Math.round(target/60));
+      const tick = setInterval(()=>{
+        cur += step;
+        if(cur >= target){ cur = target; clearInterval(tick); }
+        el.textContent = cur;
+      }, 24);
+    });
+  }
+});
+counterIO.observe(document.querySelector('.counter'));
+
+const nav = document.getElementById('navbar');
+window.addEventListener('scroll', ()=>{
+  if(window.scrollY > 40){ nav.classList.add('glass','shadow-lg','shadow-brand-500/5'); }
+  else { nav.classList.remove('glass','shadow-lg','shadow-brand-500/5'); }
+});
+
+document.getElementById('menuBtn').addEventListener('click', ()=>{
+  document.getElementById('mobileMenu').classList.toggle('hidden');
+});
+document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click', ()=>{
+  document.getElementById('mobileMenu').classList.add('hidden');
+}));
+
+function handleBooking(e){
+  e.preventDefault();
+  document.getElementById('formOk').classList.remove('hidden');
+  e.target.querySelector('button[type=submit]').classList.add('opacity-60','pointer-events-none');
+  setTimeout(()=>{
+    e.target.reset();
+    document.getElementById('formOk').classList.add('hidden');
+    e.target.querySelector('button[type=submit]').classList.remove('opacity-60','pointer-events-none');
+  }, 4000);
+}
+
+document.getElementById('year').textContent = new Date().getFullYear();
+setLang('es');
+</script>
+</body>
+</html>
